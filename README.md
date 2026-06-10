@@ -1,35 +1,48 @@
 # MMR-DDPM
 
-Multiphase material reconstruction denoising diffusion probabilistic model (MMR-DDPM) is a PyTorch implementation for reconstructing and generating three-dimensional grayscale microstructures of multiphase materials using a DDPM. The model was developed for 3D cement paste microstructure reconstruction from X-ray micro-computed tomography (micro-CT) data, but the framework can be adapted to other multiphase material systems.
+**MMR-DDPM** stands for **Multiphase Material Reconstruction using Denoising Diffusion Probabilistic Models**.
 
-The main idea of MMR-DDPM is to represent a 3D grayscale volume as a pseudo-3D tensor. A (128 \times 128 \times 128) CT volume is treated as a 2D tensor with 128 channels, where the channel dimension corresponds to the depth direction of the volume. This representation allows the model to process volumetric information using a memory-efficient 2D U-Net architecture.
+MMR-DDPM is a PyTorch implementation for reconstructing and generating three-dimensional grayscale microstructures of multiphase materials using a denoising diffusion probabilistic model (DDPM). The model was developed for 3D cement paste microstructure reconstruction from X-ray micro-computed tomography (micro-CT) data, but the framework can be adapted to other multiphase material systems.
+
+The main idea of MMR-DDPM is to represent a 3D grayscale volume as a pseudo-3D tensor. A 128 × 128 × 128 CT volume is treated as a 2D tensor with 128 channels, where the channel dimension corresponds to the depth direction of the volume. This representation allows volumetric information to be processed using a memory-efficient 2D U-Net architecture.
 
 ## Features
 
 * Pseudo-3D representation of 3D grayscale microstructures
-* DDPM-based generation of 3D multiphase material microstructures
-* U-Net backbone with ResNet blocks, RMSNorm, SiLU activation, and attention modules
+* DDPM-based reconstruction and generation of 3D multiphase material microstructures
+* 2D U-Net backbone adapted for volumetric microstructure data
+* ResNet blocks with RMSNorm and SiLU activation
+* Attention modules for capturing spatial dependencies
 * Support for v-parameterization
 * Cosine noise schedule
 * DDIM sampling for efficient generation
 * Exponential moving average (EMA) for stable sampling
 * Automatic mixed precision (AMP) for reduced memory usage
-* Post-processing workflow for phase ratio mapping and four-phase microstructure generation
+* Post-processing workflow for phase ratio mapping and multiphase microstructure generation
 
 ## Model Overview
 
-The model uses a pseudo-3D U-Net-based DDPM. Instead of applying 3D convolution directly to a volumetric CT image, each 3D volume is rearranged as a 2D tensor:
+MMR-DDPM uses a pseudo-3D U-Net-based DDPM. Instead of applying 3D convolution directly to volumetric CT images, each 3D volume is rearranged as a 2D tensor.
 
-[
-128 \times 128 \times 128 \rightarrow C \times H \times W,
-\quad C=128,; H=W=128
-]
+```text
+Original 3D volume:
+128 × 128 × 128
 
-where the 128 channels correspond to the 128 slices along the depth direction.
+Pseudo-3D tensor:
+C × H × W
+
+C = 128
+H = 128
+W = 128
+
+Depth direction → Channel dimension
+```
+
+In this representation, the 128 channels correspond to the 128 slices along the depth direction. The model therefore receives the full depth information of the 3D volume through the channel dimension while using standard 2D convolutional operations in the spatial plane.
 
 During training, Gaussian noise is gradually added to the normalized grayscale microstructure. The U-Net is trained to predict the diffusion target at each timestep. In the v-parameterized formulation, the model predicts the velocity target rather than directly predicting the noise or the clean image.
 
-During generation, the model starts from pure Gaussian noise and iteratively denoises it using DDIM sampling. The generated output is a continuous grayscale pseudo-3D tensor, which is then reinterpreted as a (128 \times 128 \times 128) grayscale volume.
+During generation, the model starts from pure Gaussian noise and iteratively denoises it using DDIM sampling. The generated output is a continuous grayscale pseudo-3D tensor, which is then reinterpreted as a 128 × 128 × 128 grayscale volume.
 
 ## Workflow
 
@@ -70,27 +83,34 @@ Depending on your CUDA version and system configuration, install the appropriate
 
 ## Dataset Preparation
 
-The input data should be prepared as normalized 3D grayscale volumes. In this project, each training sample has a size of:
+The input data should be prepared as normalized 3D grayscale volumes. In this project, each training sample has the following size:
 
 ```text
 128 × 128 × 128
 ```
 
-The voxel intensity values are normalized to the range:
+The voxel intensity values should be normalized to the following range:
 
 ```text
 0 to 1
 ```
 
-Each 3D volume is then interpreted as a pseudo-3D tensor with shape:
+Each 3D volume is interpreted as a pseudo-3D tensor:
 
 ```text
+Input volume:
+128 × 128 × 128
+
+Pseudo-3D tensor:
 channels × height × width = 128 × 128 × 128
+
+Meaning:
+channels = depth slices
+height   = Y-direction
+width    = X-direction
 ```
 
-where the channel dimension corresponds to the depth direction.
-
-A typical dataset directory may be organized as:
+A typical dataset directory may be organized as follows:
 
 ```text
 dataset/
@@ -151,7 +171,7 @@ or, if using Jupyter Notebook:
 gen_3D_128_add_conditions.ipynb
 ```
 
-The generated output is a continuous grayscale volume with size:
+The generated output is a continuous grayscale volume with the following size:
 
 ```text
 128 × 128 × 128
@@ -161,25 +181,31 @@ The output can be saved as `.npy` files for further visualization, phase mapping
 
 ## Phase Ratio Mapping
 
-The DDPM generates continuous grayscale volumes. For multiphase material analysis, these grayscale volumes can be converted into discrete phase volumes through phase ratio mapping.
+MMR-DDPM generates continuous grayscale volumes. For multiphase material analysis, these grayscale volumes can be converted into discrete phase volumes through phase ratio mapping.
 
-In this procedure, voxel intensities are sorted and assigned to material phases according to target phase volume fractions. For cement paste microstructures, the phases may include:
+In this procedure, voxel intensities are sorted and assigned to material phases according to target phase volume fractions.
 
-* Pore
-* Outer product
-* Inner product
-* Unhydrated clinker
+For cement paste microstructures, the phases may include:
 
-This post-processing step allows generated grayscale volumes to be converted into four-phase virtual specimens for statistical and mechanical evaluation.
+```text
+1. Pore
+2. Outer product
+3. Inner product
+4. Unhydrated clinker
+```
+
+This post-processing step converts generated grayscale volumes into multiphase virtual specimens for statistical and mechanical evaluation.
 
 ## Statistical Validation
 
 Generated microstructures can be evaluated using spatial statistical descriptors, such as:
 
-* Two-point correlation function
-* Lineal-path function
-* Phase volume fraction
-* Grayscale histogram comparison
+```text
+- Phase volume fraction
+- Grayscale histogram
+- Two-point correlation function
+- Lineal-path function
+```
 
 These metrics are more appropriate for multiphase material microstructures than natural-image-based metrics such as FID or Inception Score.
 
@@ -200,6 +226,12 @@ MMR-DDPM/
 ├── LICENSE
 └── data/
 ```
+
+## Notes
+
+This repository focuses on pseudo-3D DDPM-based reconstruction of multiphase material microstructures. Although the model was developed using cement paste micro-CT data, the same framework can be extended to other multiphase material systems if appropriate 3D grayscale training data are available.
+
+The DDPM generation step is not conditioned on a specific target specimen. Instead, the model learns the distribution of grayscale microstructures from the training dataset. Specimen-specific phase comparison can be performed later through post-processing steps such as phase ratio mapping.
 
 ## Citation
 
