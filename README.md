@@ -239,8 +239,8 @@ If you use this code in your research, please cite the related paper:
 
 ```bibtex
 @article{Kim_MMR_DDPM,
-  title   = {Generative Adversarial and Diffusion Models for 3D Microstructure Reconstruction and Mechanical Response Evaluation of Cement Pastes},
-  author  = {Kim, Se-Yun and Stephan, Dietmar and Han, Tong-Seok},
+  title   = {To be updated},
+  author  = {To be updated},
   journal = {To be updated},
   year    = {To be updated}
 }
