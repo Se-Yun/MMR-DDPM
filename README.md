@@ -61,7 +61,7 @@ The overall workflow consists of the following steps:
 Clone the repository:
 
 ```bash
-git clone https://github.com/your-username/MMR-DDPM.git
+git clone https://github.com/Se-Yun/MMR-DDPM.git
 cd MMR-DDPM
 ```
 
